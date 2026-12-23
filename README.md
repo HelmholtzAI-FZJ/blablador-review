@@ -31,6 +31,7 @@ jobs:
   review:
     uses: HelmholtzAI-FZJ/blablador-review/.github/workflows/blablador-review.yml@main
     with:
+      bla_repository: surak/blablador-ios   # repository that publishes bla releases
       model: deepseek-v4.1-flash-at-hzdr   # optional
       bla_version: v4.2.0                   # optional
     secrets:
@@ -54,10 +55,11 @@ include:
   - remote: https://raw.githubusercontent.com/HelmholtzAI-FZJ/blablador-review/main/gitlab/blablador-review.yml
 ```
 
-Add two masked CI/CD variables (protected off so merge-request pipelines receive them):
+Add these masked CI/CD variables (protected off so merge-request pipelines receive them):
 
 - `BLABLADOR_API_KEY` — the Blablador API key.
 - `GITLAB_REVIEW_TOKEN` — a project access token with role Reporter and scope `api`, used only to post the review note. Reporter cannot push, approve or merge.
+- `BLA_REPOSITORY` — GitHub repository (`owner/name`) that publishes `bla` releases.
 
 The job runs on non-draft merge-request pipelines, reviews the merge request head, and posts one note. Re-run the pipeline to review again. Override the job in your `.gitlab-ci.yml` if your runners need a tag or another image/model:
 
@@ -70,8 +72,8 @@ blablador-review:
 
 ## How it works
 
-- Downloads the pinned `bla` release from [surak/blablador-ios](https://github.com/surak/blablador-ios/releases) and verifies `SHA256SUMS.txt` with the pinned release public key before installing it.
-- Checks out the pull/merge request head, copies it as raw blobs (no `.gitattributes` export-ignore or working-tree encoding), and removes instruction files (`AGENTS.md`, `CLAUDE.md`, `.claude`, `.bla`, `.agents`, `.mcp.json`), symlinks, ignore files and the vendored preview libraries from the review copy.
+- Downloads the pinned `bla` release from the repository given in `bla_repository` / `BLA_REPOSITORY` and verifies `SHA256SUMS.txt` with the pinned release public key before installing it.
+- Checks out the pull/merge request head, copies it as raw blobs (no `.gitattributes` export-ignore or working-tree encoding), and removes instruction files (`AGENTS.md`, `CLAUDE.md`, `.claude`, `.bla`, `.agents`, `.mcp.json`), symlinks and ignore files from the review copy.
 - Runs `bla` with a read-only settings file: only `read`, `grep` and `glob` are allowed; shell, writes, network tools and reads outside the checkout are denied.
 - Treats the description, diff and files as untrusted data. The GitHub token is only in the `gh` steps; the GitLab token is only in the final `curl` step, and `bla` runs with a minimal environment that does not contain either token.
 - The review is a comment, not a substitute for tests.
@@ -83,7 +85,7 @@ blablador-review:
 
 ## Release key
 
-`SHA256SUMS.txt` is signed by the Blablador release key, whose public half is pinned in both the GitHub workflow and the GitLab template (and in the `blablador-ios` release tooling). When the release key is rotated, update the pinned key in both files here as well as in `blablador-ios` a release before it signs.
+`SHA256SUMS.txt` is signed by the Blablador release key, whose public half is pinned in both the GitHub workflow and the GitLab template. When the release key is rotated, update the pinned key in both files here as well as in the release tooling a release before it signs.
 
 ## License
 

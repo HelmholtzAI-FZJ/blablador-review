@@ -16,6 +16,10 @@ on:
         required: false
         default: v4.2.0
         type: string
+      bla_repository:
+        description: GitHub repository (owner/name) that publishes bla releases
+        required: true
+        type: string
     secrets:
       BLABLADOR_API_KEY:
         required: true
@@ -52,11 +56,12 @@ jobs:
       - name: Install bla
         env:
           BLA_VERSION: ${{ inputs.bla_version }}
+          BLA_REPOSITORY: ${{ inputs.bla_repository }}
         run: |
           set -euo pipefail
           tag="$BLA_VERSION"
           version=${tag#v}
-          base="https://github.com/surak/blablador-ios/releases/download/$tag"
+          base="https://github.com/$BLA_REPOSITORY/releases/download/$tag"
           asset="bla-$version-linux-x86_64"
           curl -fsSL "$base/$asset" -o "/tmp/$asset"
           curl -fsSL "$base/SHA256SUMS.txt" -o /tmp/SHA256SUMS.txt
@@ -107,26 +112,6 @@ jobs:
           [ "$(git rev-parse HEAD)" = "$head" ] || { echo "checked out $(git rev-parse HEAD), expected $head"; exit 1; }
           gh pr view "$PR" --json title,body,baseRefName,headRefName > "$home/pr.json"
           gh pr diff "$PR" > "$home/pr.diff"
-          python3 -I - "$home/pr.diff" <<'PY'
-          import re, sys
-          excluded = {
-              "shared/web/katex.min.js", "shared/web/auto-render.min.js",
-              "shared/web/katex.min.css", "shared/web/marked.min.js",
-              "shared/web/mermaid.min.js", "shared/web/purify.min.js",
-              "shared/web/LICENSES.txt",
-          }
-          path = sys.argv[1]
-          data = open(path, encoding="utf-8", errors="replace").read()
-          parts = re.split(r"(?m)^diff --git ", data)
-          kept = [parts[0]] if parts[0].strip() else []
-          for part in parts[1:]:
-              names = part.split("\n", 1)[0].split()
-              paths = [n[2:] for n in names if n.startswith(("a/", "b/"))]
-              if paths and all(p in excluded for p in paths):
-                  continue
-              kept.append("diff --git " + part)
-          open(path, "w", encoding="utf-8").write("".join(kept))
-          PY
           if [ "$(wc -c < "$home/pr.diff")" -gt 1000000 ]; then
             head -c 1000000 "$home/pr.diff" > "$home/pr.diff.cut"
             printf '\n[diff truncated at 1,000,000 bytes]\n' >> "$home/pr.diff.cut"
@@ -152,10 +137,6 @@ jobs:
           find "$work/repo" \( -name AGENTS.md -o -name CLAUDE.md -o -name CLAUDE.local.md \
             -o -name .claude -o -name .bla -o -name .agents -o -name .mcp.json \
             -o -name .gitattributes -o -name .gitignore -o -name .ignore -o -name .rgignore \) -prune -exec rm -rf {} +
-          rm -rf "$work/repo/shared/web/katex.min.js" "$work/repo/shared/web/auto-render.min.js" \
-            "$work/repo/shared/web/katex.min.css" "$work/repo/shared/web/marked.min.js" \
-            "$work/repo/shared/web/mermaid.min.js" "$work/repo/shared/web/purify.min.js" \
-            "$work/repo/shared/web/LICENSES.txt"
           cp "$home/pr.json" "$home/pr.diff" "$work/repo/"
           cat > "$home/prompt.md" <<EOF
           You are reviewing pull request #$PR in $GH_REPO.
