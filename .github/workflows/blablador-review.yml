@@ -20,9 +20,16 @@ on:
         description: GitHub repository (owner/name) that publishes bla releases
         required: true
         type: string
+      app_id:
+        description: Optional GitHub App ID for Blablador-bot (uses the app token for comments)
+        required: false
+        default: ""
+        type: string
     secrets:
       BLABLADOR_API_KEY:
         required: true
+      BLABLADOR_BOT_PRIVATE_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -52,6 +59,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
           ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Mint Blablador-bot token
+        id: bot
+        if: ${{ inputs.app_id != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ inputs.app_id }}
+          private-key: ${{ secrets.BLABLADOR_BOT_PRIVATE_KEY }}
 
       - name: Install bla
         env:
@@ -92,7 +107,7 @@ jobs:
 
       - name: Prepare review
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.bot.outputs.token || github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
@@ -233,7 +248,7 @@ jobs:
       - name: Post review comment
         if: success()
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.bot.outputs.token || github.token }}
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |

@@ -46,6 +46,8 @@ Set `BLABLADOR_API_KEY` as a repository or organization secret.
 - Pin the `uses:` reference to a commit or release tag instead of `main` if you want to control when the workflow changes.
 - The check is named `blablador-review`; make it required in your branch ruleset if you want the review to gate merges.
 
+To post as **Blablador-bot** with the dog icon, register the GitHub App from [github-app/](github-app/README.md) and pass `app_id` plus the `BLABLADOR_BOT_PRIVATE_KEY` secret. Without it, comments come from `github-actions[bot]`.
+
 ## GitLab
 
 Include the CI template in `.gitlab-ci.yml`:

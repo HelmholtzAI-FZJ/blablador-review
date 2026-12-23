@@ -1,0 +1,21 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Register Blablador-bot</title>
+<p>Submitting the Blablador-bot manifest to the HelmholtzAI-FZJ organization…</p>
+<form id="form" method="post" action="https://github.com/organizations/HelmholtzAI-FZJ/settings/apps/new">
+  <input type="hidden" name="manifest" id="manifest">
+  <button type="submit">Register Blablador-bot</button>
+</form>
+<script>
+  document.getElementById("manifest").value = JSON.stringify({
+    name: "Blablador-bot",
+    url: "https://github.com/HelmholtzAI-FZJ/blablador-review",
+    description: "Reviews pull requests with Blablador and posts the review as a comment.",
+    hook_attributes: { url: "https://github.com/HelmholtzAI-FZJ/blablador-review", active: false },
+    redirect_url: "https://github.com/HelmholtzAI-FZJ/blablador-review",
+    public: false,
+    default_permissions: { contents: "read", issues: "write", pull_requests: "write" },
+    default_events: []
+  });
+  document.getElementById("form").submit();
+</script>

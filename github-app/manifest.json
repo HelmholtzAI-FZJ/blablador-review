@@ -1,0 +1,17 @@
+{
+  "name": "Blablador-bot",
+  "url": "https://github.com/HelmholtzAI-FZJ/blablador-review",
+  "description": "Reviews pull requests with Blablador and posts the review as a comment.",
+  "hook_attributes": {
+    "url": "https://github.com/HelmholtzAI-FZJ/blablador-review",
+    "active": false
+  },
+  "redirect_url": "https://github.com/HelmholtzAI-FZJ/blablador-review",
+  "public": false,
+  "default_permissions": {
+    "contents": "read",
+    "issues": "write",
+    "pull_requests": "write"
+  },
+  "default_events": []
+}
