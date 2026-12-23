@@ -1,6 +1,6 @@
 # Blablador Code Review
 
-Review pull requests (GitHub) and merge requests (GitLab) with **Blablador** and `bla` — no Claude or Anthropic service is used.
+Review pull requests (GitHub) and merge requests (GitLab) with **Blablador** and `bla`.
 
 The reviewer runs the pinned, signed `bla` release with only `read`, `grep` and `glob` inside a copy of the change, then posts its findings as a comment. It is designed for colleagues at Helmholtz AI / FZJ and anyone else with a Blablador API key.
 

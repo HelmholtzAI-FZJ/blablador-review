@@ -2,7 +2,7 @@ name: Blablador Code Review
 
 # Reusable GitHub workflow: call it from a repository's pull_request and
 # issue_comment workflows. See README.md for the caller snippet.
-# The review runs with bla on Blablador (no Claude/Anthropic service).
+# The review runs with bla on Blablador.
 on:
   workflow_call:
     inputs:

@@ -9,7 +9,7 @@
 #   BLABLADOR_API_KEY    Blablador API key
 #   GITLAB_REVIEW_TOKEN  project access token, role Reporter, scope api
 #
-# The review runs with bla (no Claude/Anthropic). Override BLA_MODEL or BLA_VERSION,
+# The review runs with bla on Blablador. Override BLA_MODEL or BLA_VERSION,
 # and the job's image/tags, in your own .gitlab-ci.yml if needed.
 blablador-review:
   image: debian:bookworm-slim
