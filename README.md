@@ -31,7 +31,7 @@ jobs:
   review:
     uses: HelmholtzAI-FZJ/blablador-review/.github/workflows/blablador-review.yml@main
     with:
-      bla_repository: surak/blablador-ios   # repository that publishes bla releases
+      bla_repository: <owner>/<repo>        # repository that publishes bla releases
       model: deepseek-v4.1-flash-at-hzdr   # optional
       bla_version: v4.2.0                   # optional
     secrets:
