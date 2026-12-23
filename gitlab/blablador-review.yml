@@ -10,8 +10,9 @@
 #   GITLAB_REVIEW_TOKEN  project access token, role Reporter, scope api
 #   BLA_REPOSITORY       GitHub repository (owner/name) that publishes bla releases
 #
-# The review runs with bla on Blablador. Override BLA_MODEL or BLA_VERSION,
-# and the job's image/tags, in your own .gitlab-ci.yml if needed.
+# The review runs with bla on Blablador. Set BLA_MODEL (and BLA_FALLBACK_MODEL)
+# to choose a model; both default to deepseek-v4.1-flash-at-hzdr. Override
+# BLA_VERSION, image or tags in your .gitlab-ci.yml if needed.
 blablador-review:
   image: debian:bookworm-slim
   stage: test
@@ -20,7 +21,6 @@ blablador-review:
   variables:
     GIT_DEPTH: "0"
     BLA_VERSION: "v4.2.0"
-    BLA_MODEL: "deepseek-v4.1-flash-at-hzdr"
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT != "true" && $BLABLADOR_API_KEY && $GITLAB_REVIEW_TOKEN && $BLA_REPOSITORY'
   before_script:
@@ -117,19 +117,38 @@ blablador-review:
       json.dump({"permissions": {"mode": "default", "deny": deny}}, open(sys.argv[1], "w"))
       PY
       cd "$work/repo"
-      if ! env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$home" \
-        BLABLADOR_API_KEY="$BLABLADOR_API_KEY" BLABLADOR_NO_KEYRING=1 BLA_NO_AUTO_UPDATE=1 BLA_NO_UPDATE_CHECK=1 \
-        BLA_HOME="$home/bla-home" \
-        bla --json --quiet -m "$BLA_MODEL" \
-        --no-plugin web --no-plugin swarm --no-plugin memory --no-plugin messages \
-        --no-plugin timer --no-plugin artifacts --no-plugin ask --no-plugin plan \
-        --no-plugin lean --no-plugin tools --no-plugin mcp --no-plugin blablador \
-        --no-plugin checkpoints --no-plugin processes --no-plugin skills \
-        "$(cat "$home/prompt.md")" < /dev/null > "$home/bla.jsonl" 2> "$home/bla.err"; then
-        echo "bla failed; events:" >&2
-        cat "$home/bla.jsonl" >&2 || true
-        cat "$home/bla.err" >&2 || true
-        exit 1
+      model="${BLA_MODEL:-deepseek-v4.1-flash-at-hzdr}"
+      fallback="${BLA_FALLBACK_MODEL:-deepseek-v4.1-flash-at-hzdr}"
+      run_review() {
+        env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$home" \
+          BLABLADOR_API_KEY="$BLABLADOR_API_KEY" BLABLADOR_NO_KEYRING=1 BLA_NO_AUTO_UPDATE=1 BLA_NO_UPDATE_CHECK=1 \
+          BLA_HOME="$home/bla-home" \
+          bla --json --quiet -m "$1" \
+          --no-plugin web --no-plugin swarm --no-plugin memory --no-plugin messages \
+          --no-plugin timer --no-plugin artifacts --no-plugin ask --no-plugin plan \
+          --no-plugin lean --no-plugin tools --no-plugin mcp --no-plugin blablador \
+          --no-plugin checkpoints --no-plugin processes --no-plugin skills \
+          "$(cat "$home/prompt.md")" < /dev/null > "$home/bla.jsonl" 2> "$home/bla.err"
+      }
+      if ! run_review "$model"; then
+        if [ "$model" != "$fallback" ]; then
+          echo "bla failed with model $model; retrying with $fallback" >&2
+          cat "$home/bla.jsonl" >&2 || true
+          cat "$home/bla.err" >&2 || true
+          if run_review "$fallback"; then
+            model="$fallback"
+          else
+            echo "bla failed; events:" >&2
+            cat "$home/bla.jsonl" >&2 || true
+            cat "$home/bla.err" >&2 || true
+            exit 1
+          fi
+        else
+          echo "bla failed; events:" >&2
+          cat "$home/bla.jsonl" >&2 || true
+          cat "$home/bla.err" >&2 || true
+          exit 1
+        fi
       fi
       python3 -I - "$home/bla.jsonl" "$home/review.md" <<'PY'
       import json, sys
@@ -160,7 +179,7 @@ blablador-review:
       open(dst, "w", encoding="utf-8").write(text + "\n")
       PY
       {
-        echo "Automated review by Blablador (bla, model $BLA_MODEL)."
+        echo "Automated review by Blablador (bla, model $model)."
         echo
         cat "$home/review.md"
       } > "$home/comment.md"

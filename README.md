@@ -7,7 +7,7 @@ The reviewer runs the pinned, signed `bla` release with only `read`, `grep` and 
 ## Requirements
 
 - A Blablador API key (`BLABLADOR_API_KEY`). Ask for one at the [Blablador API access guide](https://sdlaml.pages.jsc.fz-juelich.de/ai/guides/blablador_api_access/) or through the JSC token service.
-- The default reviewer model is `deepseek-v4.1-flash-at-hzdr`; override it with the `model` input (GitHub) or `BLA_MODEL` (GitLab).
+- The default reviewer model is `deepseek-v4.1-flash-at-hzdr`; override it with the `model` input (GitHub) or `BLA_MODEL` (GitLab). If the chosen model fails, the review retries with `fallback_model` / `BLA_FALLBACK_MODEL` (also defaulting to `deepseek-v4.1-flash-at-hzdr`).
 
 ## GitHub
 
@@ -33,6 +33,7 @@ jobs:
     with:
       bla_repository: <owner>/<repo>        # repository that publishes bla releases
       model: deepseek-v4.1-flash-at-hzdr   # optional
+      fallback_model: deepseek-v4.1-flash-at-hzdr  # optional
       bla_version: v4.2.0                   # optional
     secrets:
       BLABLADOR_API_KEY: ${{ secrets.BLABLADOR_API_KEY }}
@@ -70,6 +71,7 @@ blablador-review:
   tags: [public-docker]
   variables:
     BLA_MODEL: alias-large
+    BLA_FALLBACK_MODEL: deepseek-v4.1-flash-at-hzdr
 ```
 
 ## How it works

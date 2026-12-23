@@ -7,7 +7,12 @@ on:
   workflow_call:
     inputs:
       model:
-        description: Blablador model to review with
+        description: Blablador model to review with (default deepseek-v4.1-flash-at-hzdr)
+        required: false
+        default: deepseek-v4.1-flash-at-hzdr
+        type: string
+      fallback_model:
+        description: Blablador model to retry with if the chosen model fails (default deepseek-v4.1-flash-at-hzdr)
         required: false
         default: deepseek-v4.1-flash-at-hzdr
         type: string
@@ -169,6 +174,7 @@ jobs:
         env:
           BLABLADOR_API_KEY: ${{ secrets.BLABLADOR_API_KEY }}
           BLA_MODEL: ${{ inputs.model }}
+          BLA_FALLBACK_MODEL: ${{ inputs.fallback_model }}
         run: |
           set -euo pipefail
           work=/blablador-review
@@ -199,17 +205,36 @@ jobs:
           }
           JSON
           cd "$work/repo"
-          if ! BLABLADOR_NO_KEYRING=1 BLA_NO_AUTO_UPDATE=1 BLA_NO_UPDATE_CHECK=1 BLA_HOME="$home/bla-home" \
-            bla --json --quiet -m "$BLA_MODEL" \
-            --no-plugin web --no-plugin swarm --no-plugin memory --no-plugin messages \
-            --no-plugin timer --no-plugin artifacts --no-plugin ask --no-plugin plan \
-            --no-plugin lean --no-plugin tools --no-plugin mcp --no-plugin blablador \
-            --no-plugin checkpoints --no-plugin processes --no-plugin skills \
-            "$(cat "$home/prompt.md")" < /dev/null > "$home/bla.jsonl" 2> "$home/bla.err"; then
-            echo "bla failed; events:" >&2
-            cat "$home/bla.jsonl" >&2 || true
-            cat "$home/bla.err" >&2 || true
-            exit 1
+          model="${BLA_MODEL:-deepseek-v4.1-flash-at-hzdr}"
+          fallback="${BLA_FALLBACK_MODEL:-deepseek-v4.1-flash-at-hzdr}"
+          run_review() {
+            BLABLADOR_NO_KEYRING=1 BLA_NO_AUTO_UPDATE=1 BLA_NO_UPDATE_CHECK=1 BLA_HOME="$home/bla-home" \
+              bla --json --quiet -m "$1" \
+              --no-plugin web --no-plugin swarm --no-plugin memory --no-plugin messages \
+              --no-plugin timer --no-plugin artifacts --no-plugin ask --no-plugin plan \
+              --no-plugin lean --no-plugin tools --no-plugin mcp --no-plugin blablador \
+              --no-plugin checkpoints --no-plugin processes --no-plugin skills \
+              "$(cat "$home/prompt.md")" < /dev/null > "$home/bla.jsonl" 2> "$home/bla.err"
+          }
+          if ! run_review "$model"; then
+            if [ "$model" != "$fallback" ]; then
+              echo "bla failed with model $model; retrying with $fallback" >&2
+              cat "$home/bla.jsonl" >&2 || true
+              cat "$home/bla.err" >&2 || true
+              if run_review "$fallback"; then
+                model="$fallback"
+              else
+                echo "bla failed; events:" >&2
+                cat "$home/bla.jsonl" >&2 || true
+                cat "$home/bla.err" >&2 || true
+                exit 1
+              fi
+            else
+              echo "bla failed; events:" >&2
+              cat "$home/bla.jsonl" >&2 || true
+              cat "$home/bla.err" >&2 || true
+              exit 1
+            fi
           fi
           python3 -I - "$home/bla.jsonl" "$home/review.md" <<'PY'
           import json, sys
@@ -240,7 +265,7 @@ jobs:
           open(dst, "w", encoding="utf-8").write(text + "\n")
           PY
           {
-            echo "Automated review by Blablador (bla, model $BLA_MODEL)."
+            echo "Automated review by Blablador (bla, model $model)."
             echo
             cat "$home/review.md"
           } > "$home/comment.md"
